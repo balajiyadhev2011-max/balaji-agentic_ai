@@ -1,0 +1,7 @@
+My name is Bala.
+
+I am a QA Engineer with 4+ years experience.
+I worked in Manual Testing and Automation Testing.
+My skills include Selenium, Playwright, Java and Python.
+
+Currently I am learning Agentic AI and building AI agents.

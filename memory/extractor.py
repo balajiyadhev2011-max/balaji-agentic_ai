@@ -13,24 +13,23 @@ class MemoryExtractor:
     def __init__(self):
         self.memory = Memory()
 
-        self.client =genai.Client(
-            api_key=os.getenv("Gemini_API_KEY")
-        )
+        self.client = genai.Client(api_key=os.getenv("Gemini_API_KEY"))
 
-        self.model= "gemini-flash-latest"
+        self.model = "gemini-flash-latest"
 
     def add_memory(self, key, value):
 
-        data =self.memory.load_memory()
+        data = self.memory.load_memory()
 
         data[key] = value
 
         self.memory.save_memory(data)
 
-        return f"Saved {key}: {value}"   
+        return f"Saved {key}: {value}"
+
     def extract(self, user_input):
 
-        prompt =f"""
+        prompt = f"""
 you are a memory extraction system.
 
 Extract only permanent user information
@@ -54,24 +53,20 @@ User:
 
 Return ONLY JSON.
 """
-        response= self.client.models.generate_content(
-          model= self.model,
-          contents=prompt
-       )
-       
+        response = self.client.models.generate_content(
+            model=self.model, contents=prompt
+        )
+
         text = response.text.strip()
 
         print("Extractor response:", text)
 
         if text == "{}":
-           return
-       
+            return
+
         try:
             data = json.loads(text)
 
-            self.add_memory(
-                data["key"],
-                data["value"]
-            )
+            self.add_memory(data["key"], data["value"])
         except Exception:
             pass
