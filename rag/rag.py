@@ -1,9 +1,8 @@
 from google import genai
 from dotenv import load_dotenv
 import os
-from vector_store import build_vector_store
-from retriever import retrieve
-from rag.embeddings import create_embedding
+from rag.vector_store import build_vector_store
+from rag.retriever import retrieve
 from rag.chunker import create_chunks
 
 load_dotenv()
@@ -12,7 +11,9 @@ client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 index, chunks = build_vector_store()
 
-while True:
+if __name__ == "__main__":
+
+  while True: 
 
     question = input("Ask:")
 

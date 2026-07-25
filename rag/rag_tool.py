@@ -3,6 +3,7 @@ from rag.vector_store import build_vector_store
 from rag.retriever import retrieve
 from google.genai import types
 
+
 rag_function = types.FunctionDeclaration(
     name="rag_search",
     description="Search Bala's knowledge base and answer question about his profile, skills and experience.",
