@@ -2,8 +2,10 @@ import json
 from google import genai
 from dotenv import load_dotenv
 import os
-from my_tools.tool_router import Available_Tools_Names
+from my_tools.tool_router import TOOL_REGISTRY, get_tool_schema
+from my_tools.interview_questions import interview_questions
 
+tool_schema=get_tool_schema()
 
 class Planner:
     def __init__(self):
@@ -18,26 +20,52 @@ class Planner:
     def create_plan(self, user_input):
         prompt = f"""
 You are an AI Planner.
-If one tool depends on the output of a previous tool,
-leave its parameters empty.
 
-Available actions:
-{Available_Tools_Names}
+Available tools:
+{json.dumps(get_tool_schema(), indent=2)}
+
 
 Rules:
 - Use ONLY the available actions.
 - Return ONLY valid JSON.
--If a tool requires the output of a previous tool,
--leave its parameters empty.
--The Executor will provide the required data.
+- When a tool produces data that another tool needs, save it using the "output" field.
+- If another tool needs that data, reference it in the parameters using "$output_name".
+- Never leave required parameters empty if they depend on a previous tool's output.
+- Use the exact parameter names expected by the tool.
+- Do not invent parameter names.
+- Each tool description includes the exact parameter names.
+- If the user asks for multiple tasks, create one action for each task in the correct order.
+
+
 
 Format:
 [
  {{
   "action": "tool_name",
-  "parameters": {{}}
+  "parameters": {{}},
+  "output": "variable_name"
+
  }}
 ]
+
+Example:
+[
+  {{
+    "action": "get_profile",
+    "parameters": {{
+      "name": "bala"
+    }},
+    "output": "bala_profile"
+  }},
+  {{
+    "action": "create_resume",
+    "parameters": {{
+      "profile": "$bala_profile"
+    }},
+    "output": "bala_resume"
+  }}
+]
+
 User Request:   
 {user_input}
 """

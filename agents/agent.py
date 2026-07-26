@@ -1,5 +1,4 @@
 from google import genai
-
 from memory.memory import Memory
 from memory.extractor import MemoryExtractor
 from planning.planner import Planner
@@ -66,8 +65,7 @@ explain step by step.
 #         parsed_plan =json.loads(clean_plan)
         result= self.executor.execute(plan)
 
-        self.extractor.extract(user_input)
-
+        
         prompt=f"""
         {self.system_prompt}
 

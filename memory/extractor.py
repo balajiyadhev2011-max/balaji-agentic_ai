@@ -28,6 +28,7 @@ class MemoryExtractor:
         return f"Saved {key}: {value}"
 
     def extract(self, user_input):
+        print(">>> extract() called")
 
         prompt = f"""
 you are a memory extraction system.

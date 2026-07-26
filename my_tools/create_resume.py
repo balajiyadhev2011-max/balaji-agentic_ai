@@ -14,6 +14,9 @@ def create_resume(profile):
 
 Create an ATS frinedly resume.
 
+Use ONLY the information provided in the profile.
+Do not invent company names, dates, achievements, percentages, or technologies that are not present in the profile.
+
 profile:
 {profile}
 """
