@@ -4,5 +4,6 @@
     "learning": "Agentic AI",
     "favourite_language": "python",
     "favourite_editor": "VS Code",
-    "favourite_food": "Mutton Briyan with falooda"
+    "favourite_food": "Mutton Briyan with falooda",
+    "bug_report": "Create a bug report for login page user cannot login with valid credentials"
 }

@@ -1,4 +1,4 @@
-from google import genai
+from models.llm_router import LLMRouter
 from dotenv import load_dotenv
 import os
 
@@ -6,9 +6,7 @@ import os
 
 load_dotenv()
 
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY")
-)
+router = LLMRouter()
 
 def email_generator(content):
     prompt = f"""
@@ -18,8 +16,5 @@ Content:
 {content}
 """
 
-    response = client.models.generate_content(
-        model="gemini-flash-latest",
-        contents= prompt
-    )
-    return response.text
+    response = router.generate(prompt)
+    return response

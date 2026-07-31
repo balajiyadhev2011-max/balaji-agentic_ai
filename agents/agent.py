@@ -1,124 +1,118 @@
-from google import genai
+
 from memory.memory import Memory
 from memory.extractor import MemoryExtractor
+from models.llm_router import LLMRouter
 from planning.planner import Planner
 from execution.executor import Executor
-import os
-from dotenv import load_dotenv
+from routing.intent_router import IntentRouter
+import json
 
-
-load_dotenv()
 
 class Agent:
 
     def __init__(self):
-        self.planner = Planner()
+        
+        self.intent_router = IntentRouter()
+        self.router = LLMRouter()
+        print("Agent Router:", id(self.router))
+        self.planner = Planner(self.router)
         self.executor = Executor()
 
-        self.extractor = MemoryExtractor()
+        self.extractor = MemoryExtractor(self.router)
 
-        self.client = genai.Client(api_key=os.getenv("Gemini_API_KEY"))
-        # self.tool = types.Tool(
-        #     function_declarations=[
-        #         multiply_function,
-        #         add_function,
-        #         subtract_function,
-        #         division_function,
-        #         rag_function,
-        #     ]
-        # )
-
-        # self.config = types.GenerateContentConfig(tools=[self.tool])
-        self.model = "gemini-flash-latest"
-
+        
         self.memory = Memory()
 
         user_memory = self.memory.load_memory()
 
         self.system_prompt = f"""
-You are BK, a helpful AI agent
+You are BK, a helpful AI assistant.
 
 User information:
 {user_memory}
 
-Explain concepts in simple tamil mixed English.
-Keep answers short.
+Use the tool results to answer accurately.
 
-If user asks programming questions,
-explain step by step.
+Rules:
+- Never invent information.
+- Reply naturally.
+- If user asks in English, reply in English.
+- If user asks in Tamil, reply in Tamil mixed with English.
 """
-        self.chat_history = [f"system: {self.system_prompt}"]
+
+    def build_answer_prompt(
+            self,
+            user_input,
+            tool_result
+    ):
+        
+
+         return f"""
+{self.system_prompt}
+
+User asked:
+{user_input}
+
+Verified information from executed tools:
+{tool_result}
+
+Rules:
+- Use only the verified tool information.
+- Never invent information.
+- Never mention tools, planner, executor or JSON.
+- If a tool returns a generated file, do NOT regenerate its contents.
+- Simply tell the user the file was created successfully and mention the file path.
+
+Language:
+- English question -> English answer only.
+- Tamil question -> Tamil mixed with English.
+
+Answer:
+"""
+        
+
 
     def run(self, user_input):
-        self.chat_history.append(f"User: {user_input}")
-        plan= self.planner.create_plan(user_input)
-
-        print("Generated Plan:")
-        print(plan)
-#         clean_plan = (
-#             plan.replace("```json", "")
-#                 .replace("```", "")
-#                 .strip()
-# )
-
-
-#         parsed_plan =json.loads(clean_plan)
-        result= self.executor.execute(plan)
-
         
-        prompt=f"""
-        {self.system_prompt}
+
+        intent = self.intent_router.route(user_input)
+
+        print("Intent:", intent)
+
+        plan= self.planner.create_plan(
+            user_input,
+            intent
+            )
+
+        print("GENERATED PLAN:")
+        print(json.dumps(plan, indent=2))
+
+        result= self.executor.execute(plan)
+        print("EXECUTOR RESULT:")
+        print(result)
+        return result
 
 
-        User request:
-        {user_input}
+        successful_results = [
+            step
+            for step in result
+            if step["success"]
+]
 
-        Tool result:
-        {result}
+        tool_result = json.dumps(
+            successful_results,
+            indent=2
+)
+    
+        
+        prompt= self.build_answer_prompt(
+            user_input,
+            tool_result
+)
+    
 
-        Answer the user's request naturally.
-        Do not mention tools or execution unless necessary.
-        Keep the response short.
-
-        """
-
-        response = self.client.models.generate_content(
-            model=self.model,
-            contents=prompt
-
-        )
-
+        response = self.router.generate(prompt)
         self.extractor.extract(user_input)
-        return response.text
-
-        # while True:
-
-        #     response = self.client.models.generate_content(
-        #         model=self.model,
-        #         contents="\n".join(self.chat_history),
-        #         config=self.config,
-        #     )
-        #     part = response.candidates[0].content.parts[0]
-
-        #     if not part.function_call:
-        #         self.chat_history.append(f"Gemini: {response.text}")
-        #         self.extractor.extract(user_input)
-
-        #         return response.text
-
-        #     function_name = part.function_call.name
-
-        #     args = dict(part.function_call.args)
-
-        #     result = execute_tool(function_name, **args)
-
-        #     function_response = types.Part.from_function_response(
-        #         name=function_name, response={"result": result}
-        #     )
-        #     final_response = self.client.models.generate_content(
-        #         model=self.model, contents=[user_input, part, function_response]
-        #     )
-        #     self.chat_history.append(f"Gemini: {final_response.text}")
-        #     self.extractor.extract(user_input)
-
-        #     return final_response.text
+        return response.strip()
+    
+       

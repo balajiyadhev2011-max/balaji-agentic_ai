@@ -1,21 +1,22 @@
 import json
 import os
 from dotenv import load_dotenv
-from google import genai
+
 
 from memory.memory import Memory
+from models.llm_router import LLMRouter
 
 load_dotenv()
 
 
 class MemoryExtractor:
 
-    def __init__(self):
+    def __init__(self,router):
+        
         self.memory = Memory()
 
-        self.client = genai.Client(api_key=os.getenv("Gemini_API_KEY"))
-
-        self.model = "gemini-flash-latest"
+        self.router = router
+        print("Extractor Router:", id(self.router))
 
     def add_memory(self, key, value):
 
@@ -49,17 +50,26 @@ If there is nothing save return:
 
 {{}}
 
+Return ONLY JSON.
+
+If user input is a question, return {{}}.
+
+Do not extract information from assistant answers.
+Do not guess names.
+Only extract when user explicitly says:
+"My name is..."
+"I am..."
+"I live in..."
+"My favourite..."
+
 User:
 {user_input}
 
-Return ONLY JSON.
 """
-        response = self.client.models.generate_content(
-            model=self.model, contents=prompt
-        )
+        
+        text = self.router.generate(prompt)
 
-        text = response.text.strip()
-
+        
         print("Extractor response:", text)
 
         if text == "{}":
@@ -68,6 +78,39 @@ Return ONLY JSON.
         try:
             data = json.loads(text)
 
-            self.add_memory(data["key"], data["value"])
+            allowed_keys = {
+                "name",
+                "city",
+                "role",
+                "experience",
+                "favourite_language",
+                "favourite_editor",
+                "favourite_food"
+            }
+
+            if data.get("key") not in allowed_keys:
+                return
+
+            
+            if data.get("key") == "name":
+                value= data.get("value", "").strip().lower()
+
+                if not user_input.lower().startswith(("my name is", "i am")):
+                    return
+                if value in {
+                    "issue",
+                    "problem",
+                    "question",
+                    "bug",
+                    "assistant",
+                    "user",
+                    "unknown"
+                }:
+                 
+                    return
+
+                          
+            self.add_memory(data["key"],data["value"])
+
         except Exception:
             pass

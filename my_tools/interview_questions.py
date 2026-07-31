@@ -1,11 +1,10 @@
-from google import genai
+from models.llm_router import LLMRouter
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-
+router = LLMRouter()
 def interview_questions(profile):
     prompt=f"""
 Generate 10 technical interview questions based on this profile.
@@ -14,9 +13,5 @@ Profile:
 {profile}
 """
 
-    response = client.models.generate_content(
-        model="gemini-flash-latest",
-        contents =prompt
-    
-    )
+    response = router.generate(prompt)
     return response.text

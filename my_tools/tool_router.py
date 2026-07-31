@@ -63,7 +63,7 @@ TOOL_REGISTRY = {
     "rag_search":{
         "description":"Search information from the knowledge base",
         "parameters":{
-            "query":"string"
+            "question":"string"
         }
     },
 
@@ -90,7 +90,7 @@ TOOL_REGISTRY = {
     "test_plan_generator":{
         "description":"Generate a complete software test plan",
         "parameters":{
-            "profile":"string"
+            "project_details":"string"
         }
     },
     "interview_answer_generator":{
@@ -108,19 +108,19 @@ TOOL_REGISTRY = {
     "email_generator":{
         "description":"Generate a professional email",
         "parameters":{
-            "profile":"string"
+            "content":"string"
         }
     },
     "bug_report_generator":{
         "description":"Create a professional bug report from an issue description",
         "parameters":{
-            "profile":"string"
+            "description":"string"
         }
     }
 }
 
 Available_Tools_Names= list(Available_Tools.keys())
-
+print(Available_Tools.keys())
 
 
 def get_tool_schema():
@@ -134,11 +134,21 @@ def get_tool_schema():
         }
     return schema
 def execute_tool(function_name, **kwargs):
+    print(f"Executing:{function_name}")
+    print("Arguments:", kwargs)
+
     tool = Available_Tools.get(function_name)
+
+    if tool is None:
+        print("Available tools:", Available_Tools.keys())
+        raise ValueError(f"unknown tool:{function_name}")
     
-    if tool:
-        return tool(**kwargs)
+    if function_name== "get_profile":
+        
+            kwargs.setdefault("name", "Bala")
+
+    return tool(**kwargs)
 
     
-    raise ValueError(f"Unknown tool: {function_name}")
+    
     

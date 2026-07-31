@@ -1,30 +1,62 @@
-from google import genai
+from models.llm_router import LLMRouter
 from dotenv import load_dotenv
-import os
+from my_tools.excel_generator import create_bug_excel
+import json
+
 
 load_dotenv()
-
-client =genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY")
-)
+router = LLMRouter()
 
 def bug_report_generator(description):
     prompt = f"""
 Create a professional bug report.
 
+
 Issue:
 {description}
 
-Include:
-Title
-Steps to reproduce
-Expected result
-Actual result
-Severity
-Priority
+Return ONLY JSON.
+
+
+Rules:
+- No markdown
+- No explanation
+- No comments
+- Return exactly one valid JSON object
+- Ensure the JSON is syntactically valid
+
+Include these fields:
+
+
+{{
+"id":"",
+"module":"",
+"title":"",
+"description":"",
+"steps":"",
+"expected":"",
+"actual":"",
+"severity":"",
+"priority":""
+}}
 """
-    response=client.models.generate_content(
-        model= "gemini-flash-latest",
-        contents = prompt
-    )
-    return response.text
+    response = router.generate(prompt)
+    print("BUG JSON:")
+    print(response)
+    try:
+        bug_data =json.loads(response)
+    except json.JSONDecodeError:
+
+        return "Failed to generate valid bug report JSON."
+    file = create_bug_excel(bug_data)
+
+    return {
+        "success": True,
+        "message": "Bug report created successfully.",
+        "file": file
+    }
+
+
+
+
+    
