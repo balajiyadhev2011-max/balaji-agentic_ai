@@ -1,17 +1,21 @@
-
+from my_tools.tool_router import Available_Tools
 from execution.context_manager import ContextManager
-from my_tools.tool_router import execute_tool
+import inspect
+
 
 
 class Executor:
-    def __init__(self, context_manager= None):
+    def __init__(self, context_manager, router):
+
+        self.router= router
         self.context_manager = (
-            ContextManager
+            context_manager
             if context_manager
             else ContextManager()
         )
+        print("SETTING CONTEXT:")
 
-
+        
     def resolve_parameters(self, params, context_manager):
         """
          Replace variables like $profile
@@ -41,9 +45,10 @@ class Executor:
     def execute(self, plan):
         results =[]
         self.context_manager.clear()
-    
+            
         for step in plan:
 
+            
             if "action" not in step:
                 raise ValueError("plan step is missing 'action'.")
             
@@ -54,27 +59,36 @@ class Executor:
             
             parameters = step["parameters"]
 
-            
+            print(f"\nExecuting action: {action}")
+            print("Current context:", self.context_manager.all())
 
-            
 
             parameters = self.resolve_parameters(
                 parameters,
                 self.context_manager
             )
             
+            try:
+
+                tool= Available_Tools[action]
             
 
-            try:
-            
-                result = execute_tool(
-                    action,
-                    **parameters
-                )
+                if "router" in inspect.signature(tool).parameters:
+                    result = tool(
+                        router = self.router,
+                        **parameters
+            )
+                else:
+                    result = tool(**parameters)     
+     
 
                 success= True
 
+                print("Tool result:", result)
+                print("Success:", success)
+
             except Exception as e:
+                print("ERROR:", e)
 
                 result =str(e)
                 success = False
@@ -85,14 +99,30 @@ class Executor:
                     "success": success,
                     "result": result
             })
-            
-                                       
-            output_name = step.get("output")
 
+            self.context_manager.set(
+                f"{action}_result",
+                result
+            )
+
+            
+                                                    
+            output_name = step.get("output")
+            print("output_name=", output_name)
+            print("success =", success)
+
+        # 
+        # temporary
             if output_name and success:
+
                 self.context_manager.set(
-                    output_name, result)
-            
-            
+                    output_name,
+                    result
+            )
+                print("SETTING CONTEXT:")
+                print(result)
+                print("CURRENT CONTEXT:")
+                print(self.context_manager.all())
+                
         return results
     

@@ -45,14 +45,30 @@ class Planner:
     - Each tool description includes the exact parameter names.
     - If the user asks for multiple tasks, create one action for each task in the correct order.
     -Choose tools only when required.
-    -For identity questions use rag_search or get_profile.
+    -Use get_profile to retrieve the user's profile.
+    -Do not call rag_search if get_profile already provides the required profile.
     -Do not use unrelated tools.
     -If one tool output is needed by another tool,
     -use the output variable with $ prefix.
-    Do not add explanations.
-    Do not add comments.
-    Do not use //.
-    Do not use markdown.
+    -Do not add explanations.
+    -Do not add comments.
+    -Do not use //.
+    -Do not use markdown.
+    - Never use placeholder values such as
+"user_name",
+"your_name",
+"profile",
+"name_here".
+
+If the user's name is unknown, use "Bala".
+
+Resume rules:
+
+- To create a resume:
+  1. Call get_profile.
+  2. Save the result using output "user_profile".
+  3. Pass "$user_profile" to create_resume.
+  4. Do not use rag_search before get_profile.
 
     Bug report rules:
 
@@ -98,17 +114,15 @@ class Planner:
     [
       {{
         "action": "get_profile",
-        "parameters": {{
-          "name": "bala"
-        }},
-        "output": "bala_profile"
+        "parameters": {{}},
+        "output": "user_profile"
       }},
       {{
         "action": "create_resume",
         "parameters": {{
-          "profile": "$bala_profile"
+          "profile": "$user_profile"
         }},
-        "output": "bala_resume"
+        "output": "resume"
       }}
     ]
 
@@ -117,12 +131,12 @@ class Planner:
 
 
     """
-      print("AVAILABLE TOOLS:")
+      
       print(json.dumps(get_tool_schema(), indent=2))
       response = self.router.generate(prompt)
 
             
-      print("RAW GEMINI RESPONSE:")
+      
       print(response)
 
       text = response.strip()

@@ -1,7 +1,7 @@
 from rag.rag_tool import rag_search
 
-def get_profile(name):
-    query = f"Give me the profile of {name}"
+def get_profile():
+    query = f"Give me the Bala profile"
 
     profile = rag_search(query)
 

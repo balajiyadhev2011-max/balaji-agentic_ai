@@ -70,9 +70,7 @@ TOOL_REGISTRY = {
 
     "get_profile":{
         "description":"Retrieve a user's profile from the knowledge base",
-        "parameters":{
-            "name":"string"
-        }
+        "parameters":{}
     },
 
     "create_resume":{
@@ -143,9 +141,7 @@ def execute_tool(function_name, **kwargs):
         print("Available tools:", Available_Tools.keys())
         raise ValueError(f"unknown tool:{function_name}")
     
-    if function_name== "get_profile":
-        
-            kwargs.setdefault("name", "Bala")
+    
 
     return tool(**kwargs)
 

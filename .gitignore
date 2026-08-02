@@ -12,6 +12,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# Blocked virtual environment backup
+.venv_blocked_backup/
+
 
 # Python-generated files
 
@@ -22,4 +25,10 @@ wheels/
 # Virtual Environment
 .venv/
 venv/
+.venv_blocked_backup/
 
+# Generated files
+outputs/
+
+# Local database files
+database/
