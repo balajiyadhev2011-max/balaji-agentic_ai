@@ -1,0 +1,58 @@
+{
+	"folders": [
+		{
+			"path": ".pytest_cache"
+		},
+		{
+			"path": ".venv"
+		},
+		{
+			"path": ".venv_blocked_backup"
+		},
+		{
+			"path": "__pycache__"
+		},
+		{
+			"path": "agents"
+		},
+		{
+			"path": "database"
+		},
+		{
+			"path": "execution"
+		},
+		{
+			"path": "Lessons"
+		},
+		{
+			"path": "memory"
+		},
+		{
+			"path": "models"
+		},
+		{
+			"path": "my_tools"
+		},
+		{
+			"path": "outputs"
+		},
+		{
+			"path": "planning"
+		},
+		{
+			"path": "prompts"
+		},
+		{
+			"path": "rag"
+		},
+		{
+			"path": "routing"
+		},
+		{
+			"path": "storage"
+		},
+		{
+			"path": "tests"
+		}
+	]
+}

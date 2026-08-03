@@ -10,7 +10,14 @@ class LLMRouter:
         self.ollama =OllamaLLM()
         self.gemini_available = True
 
-    def generate(self, prompt):
+    def generate(self, prompt_or_messages):
+
+        if isinstance(prompt_or_messages, list):
+            prompt = prompt_or_messages[-1]["content"]
+            
+        else:
+            prompt = prompt_or_messages
+
         if self.gemini_available:
        
             try:
