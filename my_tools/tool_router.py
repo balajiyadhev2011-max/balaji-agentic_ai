@@ -11,7 +11,15 @@ from my_tools.bug_report_generator import bug_report_generator
 from my_tools.test_plan_generator import test_plan_generator
 from my_tools.email_generator import email_generator
 from my_tools.generate_test_cases import generate_test_cases
-
+from my_tools.doc_exporter import export_document
+from my_tools.excel_exporter import export_test_cases
+from my_tools.generate_test_data import generate_test_data
+from my_tools.selenium_test_generator import generate_selenium_test
+from my_tools.playwright_test_generator import generate_playwright_test
+from my_tools.api_test_generator import generate_api_test
+from my_tools.failure_analyzer import analyze_failure
+from my_tools.test_report_generator import generate_test_report
+from my_tools.jira_create_issue import jira_create_issue
 
 
 Available_Tools = {
@@ -28,6 +36,15 @@ Available_Tools = {
     "generate_test_cases":generate_test_cases,
     "email_generator":email_generator,
     "bug_report_generator":bug_report_generator,
+    "export_document": export_document,
+    "export_test_cases": export_test_cases,
+    "generate_test_data": generate_test_data,
+    "generate_selenium_test": generate_selenium_test,
+    "generate_playwright_test": generate_playwright_test,
+    "generate_api_test": generate_api_test,
+    "analyze_failure": analyze_failure,
+    "generate_test_report": generate_test_report,
+    "jira_create_issue": jira_create_issue,
 }
 
 TOOL_REGISTRY = {
@@ -114,11 +131,73 @@ TOOL_REGISTRY = {
         "parameters":{
             "description":"string"
         }
+    },
+    "export_document": {
+        "description": "Export text content into a Word document",
+        "parameters": {
+            "content": "string"
+        }
+    },
+    "export_test_cases": {
+        "description": "Export generated test cases into an Excel file",
+        "parameters": {
+            "test_cases": "array"
+        }
+    },
+    "generate_test_data": {
+    "description": "Generate valid, invalid and edge-case test data",
+    "parameters": {
+        "requirement": "string"
     }
+},
+
+    "generate_selenium_test": {
+        "description": "Generate Java Selenium TestNG automation code using Page Object Model",
+        "parameters": {
+            "test_case": "string"
+        }
+    },
+
+    "generate_playwright_test": {
+        "description": "Generate Playwright automation test code using Page Object Model",
+        "parameters": {
+            "test_case": "string"
+        }
+    },
+
+    "generate_api_test": {
+        "description": "Generate Postman API test collection from API requirements",
+        "parameters": {
+            "requirement": "string"
+        }
+    },
+
+    "analyze_failure": {
+        "description": "Analyze QA automation failures and identify probable root causes",
+        "parameters": {
+            "failure_details": "string"
+        }
+    },
+
+    "generate_test_report": {
+        "description": "Generate a professional QA test execution report",
+        "parameters": {
+            "test_results": "string"
+        }
+    },
+    "jira_create_issue": {
+        "description": "Create a Jira issue in a project",
+        "parameters": {
+            "project_key": "string",
+            "summary": "string",
+            "description": "string",
+            "issue_type": "string"
+    }
+},
 }
 
 Available_Tools_Names= list(Available_Tools.keys())
-print(Available_Tools.keys())
+
 
 
 def get_tool_schema():

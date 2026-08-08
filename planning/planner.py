@@ -1,9 +1,9 @@
 import json
-from models.llm_router import LLMRouter
+from models.router_provider import get_router
 from dotenv import load_dotenv
 import os
-from my_tools.tool_router import TOOL_REGISTRY, get_tool_schema
-from my_tools.interview_questions import interview_questions
+from my_tools.tool_router import get_tool_schema
+
 
 tool_schema=get_tool_schema()
 
@@ -19,154 +19,211 @@ class Planner:
 
 
     def create_plan(self, user_input, intent):
+
       prompt = f"""
-    You are an AI Planner.
+You are an AI Planner.
 
-    User intent:
-    {intent}
+Your job:
+Convert the user request into a JSON execution plan using available tools.
 
-    User Request:
-    {user_input}   
+User Intent:
+{intent}
 
-    Available tools:
-    {json.dumps(get_tool_schema(), indent=2)}
+User Request:
+{user_input}
 
-
-    Rules:
-    - Use ONLY the available actions.
-    - Return ONLY valid JSON.
-    - When a tool produces data that another tool needs, save it using the "output" field.
-    - If another tool needs that data, reference it in the parameters using "$output_name".
-    - Only use "$output_name" when the value comes from a previous tool.
-    - Otherwise, pass the user's original text directly.
-    - Never leave required parameters empty if they depend on a previous tool's output.
-    - Use the exact parameter names expected by the tool.
-    - Do not invent parameter names.
-    - Each tool description includes the exact parameter names.
-    - If the user asks for multiple tasks, create one action for each task in the correct order.
-    -Choose tools only when required.
-    -Use get_profile to retrieve the user's profile.
-    -Do not call rag_search if get_profile already provides the required profile.
-    -Do not use unrelated tools.
-    -If one tool output is needed by another tool,
-    -use the output variable with $ prefix.
-    -Do not add explanations.
-    -Do not add comments.
-    -Do not use //.
-    -Do not use markdown.
-    - Never use placeholder values such as
-"user_name",
-"your_name",
-"profile",
-"name_here".
-
-If the user's name is unknown, use "Bala".
-
-Resume rules:
-
-- To create a resume:
-  1. Call get_profile.
-  2. Save the result using output "user_profile".
-  3. Pass "$user_profile" to create_resume.
-  4. Do not use rag_search before get_profile.
-
-    Bug report rules:
-
-    - Do NOT use rag_search before bug_report_generator.
-    - The bug_report_generator should use the user's issue description directly.
-    - If the user has not provided an issue description, return an empty plan.
-
-    Example:
-
-    User:
-    Create a bug report for login page user cannot login.
-
-    Plan:
-
-    [
-      {{
-        "action":"bug_report_generator",
-        "parameters":{{
-          "description":"Login page user cannot login."
-        }},
-        "output":"bug_report"
-      }}
-    ]
-
-    Important:
-    Always provide all required parameters.
-    For get_profile tool, name parameter is mandatory.
-    Never create empty parameters.
+Available Tools:
+{json.dumps(get_tool_schema(), indent=2)}
 
 
+STRICT RULES:
 
-    Format:
-    [
+1. Return ONLY a valid JSON array.
+2. Do not add explanations.
+3. Do not add markdown.
+4. Do not add comments.
+5. Use ONLY available tools.
+6. Use exact action names and parameter names from tool schema.
+7. Do not invent parameters.
+8. Choose tools only when required.
+
+
+CONTEXT RULES:
+
+1. If a tool output is required by another tool:
+   - First tool must have an "output" field.
+   - Next tool can use "$output_name".
+
+2. Use "$variable" only when that variable was created by a previous step output.
+
+3. Never create fake context variables.
+
+4. If the required information is already available from the user request,
+   pass the original user text directly.
+
+5. Never use:
+   "$description"
+   "$issue_description"
+   "$search_results"
+   "$profile"
+
+   unless the exact variable was created by a previous step.
+
+
+GREETING RULE:
+
+If user input is only greeting or casual conversation:
+
+Examples:
+hi
+hello
+hey
+good morning
+
+Return:
+
+[]
+
+JIRA RULE:
+
+For Jira issue creation:
+
+- Use the "jira_create_issue" tool.
+- For project KAN, use issue_type "Story" by default.
+- Valid KAN issue types are:
+  - Epic
+  - Story
+  - Subtask
+- Always provide:
+  - project_key
+  - summary
+  - description
+  - issue_type
+- Use project_key "KAN" when the user asks to create an issue in the Agentic AI Jira project.
+- Do not use "Task" for project KAN.
+- Do not call any other tool unless required by the user's request.
+
+Example:
+
+User:
+Create a Jira story for login validation failure.
+
+Output:
+
+[
+{{
+"action": "jira_create_issue",
+"parameters": {{
+"project_key": "KAN",
+"summary": "Login validation failure",
+"description": "Login validation failure",
+"issue_type": "Story"
+}},
+"output": "jira_issue"
+}}
+]
+
+BUG REPORT RULE:
+
+For bug_report_generator:
+
+- Use user's original issue description directly.
+- Do not call rag_search.
+- Do not call get_profile.
+- Do not use context variables.
+
+Example:
+
+User:
+Create bug report for login button not working after valid credentials.
+
+Output:
+
+[
     {{
-      "action": "tool_name",
-      "parameters": {{}},
-      "output": "variable_name"
-
+        "action": "bug_report_generator",
+        "parameters": {{
+            "description": "login button not working after valid credentials"
+        }},
+        "output": "bug_report"
     }}
-    ]
+]
 
-    Example:
-    [
-      {{
+
+RESUME RULE:
+
+For resume creation:
+
+Step 1:
+Call get_profile.
+
+Step 2:
+Save output as "user_profile".
+
+Step 3:
+Pass "$user_profile" to create_resume.
+
+
+Example:
+
+[
+    {{
         "action": "get_profile",
         "parameters": {{}},
         "output": "user_profile"
-      }},
-      {{
+    }},
+    {{
         "action": "create_resume",
         "parameters": {{
-          "profile": "$user_profile"
+            "profile": "$user_profile"
         }},
         "output": "resume"
-      }}
-    ]
-
-    User Request:   
-    {user_input}
+    }}
+]
 
 
-    """
+MULTIPLE TASKS:
+
+If user requests multiple tasks:
+
+- Create one action for each task.
+- Maintain correct execution order.
+- Use previous outputs only when required.
+
+
+OUTPUT FORMAT:
+
+[
+    {{
+        "action": "tool_name",
+        "parameters": {{}},
+        "output": "variable_name"
+    }}
+]
+
+
+User Request:
+{user_input}
+
+"""
       
-      print(json.dumps(get_tool_schema(), indent=2))
+      
       response = self.router.generate(prompt)
-
-            
-      
       print(response)
 
       text = response.strip()
 
-
-
       text = text.replace("```json", "")
       text = text.replace("```", "")
-      text= text.strip()
-
-      start = text.find("[")
-      end = text.find("]")+1
-
-      clean_json = text[start:end]
-
-      lines = clean_json.splitlines()
-
-      clean_json = "\n".join(
-      line.split("//")[0].rstrip()
-      for line in lines
-      )
-
-
-      return json.loads(clean_json)
+      text = text.strip()
+      plan = json.loads(text)
+      return plan
 
 if __name__ == "__main__":
      
     from models.llm_router import LLMRouter
 
-    router = LLMRouter()
+    router = get_router()
 
     planner = Planner(router)
 
