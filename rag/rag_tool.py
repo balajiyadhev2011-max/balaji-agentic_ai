@@ -19,10 +19,22 @@ rag_function = types.FunctionDeclaration(
     },
 )
 
-index, chunks = build_vector_store()
+index = None
+chunks = None
+
+
+def get_vector_store():
+
+    global index, chunks
+
+    if index is None:
+        index, chunks = build_vector_store()
+
+    return index, chunks
 
 
 def rag_search(question):
+    index, chunks = get_vector_store()
     results = retrieve(index=index, chunks=chunks, question=question, k=2)
     context = "\n\n".join(results)
     return context

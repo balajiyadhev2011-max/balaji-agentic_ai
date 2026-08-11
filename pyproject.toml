@@ -7,11 +7,14 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "chromadb>=1.5.9",
     "faiss-cpu>=1.14.3",
+    "fastapi>=0.141.1",
     "google-genai>=2.11.0",
     "ollama>=0.6.2",
     "openai-agents>=0.18.2",
     "openpyxl>=3.1.5",
     "pypdf>=6.14.2",
     "pytest>=9.1.1",
+    "requests>=2.34.2",
     "sentence-transformers>=5.6.0",
+    "uvicorn>=0.51.0",
 ]

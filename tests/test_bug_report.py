@@ -1,7 +1,7 @@
 from my_tools.bug_report_generator import bug_report_generator
-from models.llm_router import LLMRouter
+from models.router_provider import get_router
 
-router = LLMRouter()
+router = get_router()
 
 result = bug_report_generator(
     "Login page user cannot login with valid credentials", 

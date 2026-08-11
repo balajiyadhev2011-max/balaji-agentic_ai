@@ -1,13 +1,14 @@
 
 from memory.memory import Memory
 from memory.extractor import MemoryExtractor
-from models.llm_router import LLMRouter
 from planning.planner import Planner
 from execution.executor import Executor
 from routing.intent_router import IntentRouter
 import json
 from memory.conversation_manager import ConversationManager
 from execution.context_manager import ContextManager
+from conversation.message_manager import MessageManager
+from models.router_provider import get_router
 
 
 class Agent:
@@ -16,14 +17,18 @@ class Agent:
 
         
         self.conversation_manager = ConversationManager()
+
+        self.router = get_router()
         
         self.conversation_id = self.conversation_manager.create_conversation("bala001")
         
         self.intent_router = IntentRouter()
-        
-        self.router = LLMRouter()
+
+        self.message_manager = MessageManager()
         
         print("Agent Router:", id(self.router))
+
+        
         
         self.planner = Planner(self.router)
         
@@ -59,18 +64,23 @@ Rules:
 - If user asks in Tamil, reply in Tamil mixed with English.
 """
 
-    def build_answer_prompt(
+    def build_messages(
             self,
             user_input,
             tool_result
-    ):
+    ): 
+        self.message_manager.clear()
         
+        self.message_manager = MessageManager()
 
-         return f"""
-{self.system_prompt}
+        self.message_manager.add_system(
+            self.system_prompt
+        
+        )
 
-User asked:
-{user_input}
+        self.message_manager.add_system(
+
+        f"""
 
 Verified information from executed tools:
 {tool_result}
@@ -82,67 +92,112 @@ Rules:
 - If a tool returns a generated file, do NOT regenerate its contents.
 - Simply tell the user the file was created successfully and mention the file path.
 
+FILE OUTPUT RULE:
+- If tool_result contains "file_path":
+    Return ONLY:
+    "File created successfully: <file_path>"
+
+- Do NOT summarize file contents.
+- Do NOT explain bug details.
+- Do NOT repeat description, success message, or report information.
+- Do NOT regenerate the file content.
+
 Language:
 - English question -> English answer only.
 - Tamil question -> Tamil mixed with English.
 
 Answer:
-"""
+"""     
+        )
         
+        self.message_manager.add_user(user_input)
 
+        return self.message_manager.get_messages()
 
-    def run(self, user_input):
         
+    def run(self, user_input, background_tasks=None):
+
+    # 1. Store user input in execution context
+        self.context_manager.set(
+            "user_input",
+            user_input
+    )
+
+    # 2. Conversation
         self.conversation_manager.add_message(
             self.conversation_id,
             "user",
             user_input
-        )
+    )
 
+    # 3. Detect intent
         intent = self.intent_router.route(user_input)
 
         print("Intent:", intent)
 
-        plan= self.planner.create_plan(
+    # 4. Create plan
+        plan = self.planner.create_plan(
             user_input,
             intent
-            )
+    )
 
         print("GENERATED PLAN:")
         print(json.dumps(plan, indent=2))
 
-        result= self.executor.execute(plan)
-        
+    # 5. No tool required
+        if not plan:
+            response = self.router.generate(
+                user_input
+        )
+
+            self.conversation_manager.add_message(
+                self.conversation_id,
+                "assistant",
+                response
+        )
+
+            return response.strip()
+
+    # 6. Execute plan
+        print("ABOUT TO EXECUTE PLAN")
+
+        result = self.executor.execute(plan)
+
+        print("EXECUTION COMPLETED")
         print(result)
-        
 
-
+    # 7. Keep successful tool results
         successful_results = [
             step
             for step in result
             if step["success"]
-]
+        ]
 
         tool_result = json.dumps(
             successful_results,
             indent=2
-)
-    
-        
-        prompt= self.build_answer_prompt(
+    )
+
+    # 8. Build final answer
+        messages = self.build_messages(
             user_input,
             tool_result
-)
-    
+    )
 
-        response = self.router.generate(prompt)
+        response = self.router.generate(messages)
+
+    # 9. Save assistant response
         self.conversation_manager.add_message(
             self.conversation_id,
             "assistant",
             response
+    )
+
+    # 10. Background memory extraction
+        if background_tasks:
+            background_tasks.add_task(
+                self.extractor.extract,
+                user_input
         )
-        
-        self.extractor.extract(user_input)
+
         return response.strip()
-    
-       

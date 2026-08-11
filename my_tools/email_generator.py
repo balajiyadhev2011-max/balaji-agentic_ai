@@ -1,12 +1,12 @@
-from models.llm_router import LLMRouter
-from dotenv import load_dotenv
-import os
 
+from dotenv import load_dotenv
+
+from models.router_provider import get_router
 
 
 load_dotenv()
 
-router = LLMRouter()
+router = get_router()
 
 def email_generator(content):
     prompt = f"""

@@ -1,3 +1,4 @@
+from fastapi import params
 from my_tools.tool_router import Available_Tools
 from execution.context_manager import ContextManager
 import inspect
@@ -15,6 +16,9 @@ class Executor:
         )
         print("SETTING CONTEXT:")
 
+        print("BEFORE RESOLVE:")
+        print(params)
+
         
     def resolve_parameters(self, params, context_manager):
         """
@@ -22,7 +26,11 @@ class Executor:
         with actual values from context
         """
 
+        
+
         resolved_params = {}
+        
+
 
         for key, value in params.items():
             if isinstance(value, str) and value.startswith("$"):
@@ -32,7 +40,7 @@ class Executor:
 
                 if context_value is None:
                     raise ValueError(
-                        f"Context variable '{variable_name}' not found"
+                        f"Missing Context: {variable_name}, keeping original value"
                     )
 
                 resolved_params[key] = context_value
@@ -43,9 +51,15 @@ class Executor:
         return resolved_params
 
     def execute(self, plan):
+
+        print("EXECUTOR RECEIVED PLAN:")
+        print(plan)
         results =[]
         self.context_manager.clear()
-            
+
+        print("FULL PLAN:")
+        
+
         for step in plan:
 
             

@@ -1,10 +1,10 @@
-from models.llm_router import LLMRouter
+from models.router_provider import get_router
 from dotenv import load_dotenv
-import os
+
 
 load_dotenv()
 
-router = LLMRouter()
+router = get_router()
 def interview_questions(profile):
     prompt=f"""
 Generate 10 technical interview questions based on this profile.

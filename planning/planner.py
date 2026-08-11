@@ -61,13 +61,15 @@ CONTEXT RULES:
 4. If the required information is already available from the user request,
    pass the original user text directly.
 
-5. Never use:
+5. Never use fake context variables such as:
    "$description"
    "$issue_description"
    "$search_results"
-   "$profile"
+   "$issue_key"
+   "$output"
 
-   unless the exact variable was created by a previous step.
+Only use "$variable" when that exact variable was created by a previous
+step's "output" field.
 
 
 GREETING RULE:
@@ -122,6 +124,123 @@ Output:
 "output": "jira_issue"
 }}
 ]
+
+JIRA QA ANALYSIS RULE:
+
+If the user asks to analyze, understand, review, validate, or perform QA analysis
+for an existing Jira issue:
+
+- First use "jira_qa_context" to read the Jira issue.
+- The Jira issue key must be passed to the "issue_key" parameter.
+- Save the Jira context output as "qa_context".
+- Then use "jira_qa_analyzer".
+- Pass "$qa_context" to the "qa_context" parameter.
+- Save the analyzer output as "qa_analysis".
+- Do not call "jira_create_issue" unless the user explicitly asks to create a Jira issue.
+- Do not invent Jira requirements.
+- Preserve the execution order.
+
+Example:
+
+User:
+Analyze Jira issue KAN-7 as a senior QA engineer.
+
+Output:
+
+[
+{{
+"action": "jira_qa_context",
+"parameters": {{
+"issue_key": "KAN-7"
+}},
+"output": "qa_context"
+}},
+{{
+"action": "jira_qa_analyzer",
+"parameters": {{
+"qa_context": "$qa_context"
+}},
+"output": "qa_analysis"
+}}
+]
+
+QA TEST CASE AND TEST DATA RULE:
+
+If the user asks to analyze an existing Jira issue and generate QA test cases:
+
+- First use "jira_qa_context".
+- Pass the Jira issue key directly to "issue_key".
+- Save the output as "qa_context".
+
+- Then use "jira_qa_analyzer".
+- Pass "$qa_context" to "qa_context".
+- Save the output as "qa_analysis".
+
+- Then use "generate_test_cases".
+- Pass "$qa_analysis" to "profile".
+- Save the output as "test_cases".
+
+If the user also asks to generate test data for those generated test cases:
+
+- After "generate_test_cases", use "generate_test_data".
+- Pass "$test_cases" to "requirement".
+- Save the output as "test_data".
+
+STRICT EXECUTION ORDER:
+
+jira_qa_context
+→ jira_qa_analyzer
+→ generate_test_cases
+→ generate_test_data
+
+Never use "$output" unless an output variable named "output" was explicitly
+created by a previous step.
+
+Never use "$issue_key" as a context variable.
+The Jira issue key must be passed directly as a literal string.
+
+Never skip "jira_qa_context" when Jira issue analysis is requested.
+
+Example:
+
+User:
+Analyze Jira KAN-7 and generate complete QA test cases and test data.
+
+Output:
+
+[
+{{
+"action": "jira_qa_context",
+"parameters": {{
+"issue_key": "KAN-7"
+}},
+"output": "qa_context"
+}},
+{{
+"action": "jira_qa_analyzer",
+"parameters": {{
+"qa_context": "$qa_context"
+}},
+"output": "qa_analysis"
+}},
+{{
+"action": "generate_test_cases",
+"parameters": {{
+"profile": "$qa_analysis"
+}},
+"output": "test_cases"
+}},
+{{
+"action": "generate_test_data",
+"parameters": {{
+"requirement": "$test_cases"
+}},
+"output": "test_data"
+}}
+]
+
+
+
 
 BUG REPORT RULE:
 

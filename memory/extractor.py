@@ -1,21 +1,19 @@
 import json
-import os
 from dotenv import load_dotenv
 
-
 from memory.memory import Memory
-from models.llm_router import LLMRouter
 
 load_dotenv()
 
 
 class MemoryExtractor:
 
-    def __init__(self,router):
-        
+    def __init__(self, router):
+
         self.memory = Memory()
 
         self.router = router
+
         print("Extractor Router:", id(self.router))
 
     def add_memory(self, key, value):
@@ -29,54 +27,67 @@ class MemoryExtractor:
         return f"Saved {key}: {value}"
 
     def extract(self, user_input):
+
         print(">>> extract() called")
 
         prompt = f"""
-you are a memory extraction system.
+You are a memory extraction system.
 
-Extract only permanent user information
+Extract only permanent user information.
 
 Examples:
+
 "My Name is Bala"
 {{"key":"name", "value":"Bala"}}
 
 "My favourite language is Python"
 {{"key":"favourite_language", "value":"Python"}}
 
-"I live in chennai"
+"I live in Chennai"
 {{"key":"city", "value":"Chennai"}}
 
-If there is nothing save return:
+If there is nothing to save, return:
 
 {{}}
-
-Return ONLY JSON.
 
 If user input is a question, return {{}}.
 
 Do not extract information from assistant answers.
 Do not guess names.
+
 Only extract when user explicitly says:
 "My name is..."
 "I am..."
 "I live in..."
 "My favourite..."
 
+Return ONLY valid JSON.
+
 User:
 {user_input}
-
 """
-        
-        text = self.router.generate(prompt)
-
-        
-        print("Extractor response:", text)
-
-        if text == "{}":
-            return
 
         try:
+
+            text = self.router.generate(prompt)
+
+            print("Extractor response:", text)
+
+            if not text:
+                return
+
+            text = text.strip()
+
+            if text.startswith("```"):
+
+                text = text.replace("```json", "", 1)
+                text = text.replace("```", "", 1)
+                text = text.strip()
+
             data = json.loads(text)
+
+            if not data:
+                return
 
             allowed_keys = {
                 "name",
@@ -88,15 +99,28 @@ User:
                 "favourite_food"
             }
 
-            if data.get("key") not in allowed_keys:
+            key = data.get("key")
+            value = data.get("value")
+
+            if key not in allowed_keys:
+
+                print("Rejected memory:", data)
+
                 return
 
-            
-            if data.get("key") == "name":
-                value= data.get("value", "").strip().lower()
+            if not value:
 
-                if not user_input.lower().startswith(("my name is", "i am")):
+                return
+
+            if key == "name":
+
+                value = str(value).strip().lower()
+
+                if not user_input.lower().startswith(
+                    ("my name is", "i am")
+                ):
                     return
+
                 if value in {
                     "issue",
                     "problem",
@@ -106,11 +130,33 @@ User:
                     "user",
                     "unknown"
                 }:
-                 
                     return
 
-                          
-            self.add_memory(data["key"],data["value"])
+            self.add_memory(key, value)
 
-        except Exception:
-            pass
+            print(
+                f"Memory saved: {key} = {value}"
+            )
+
+        except json.JSONDecodeError as e:
+
+            print(
+                "Invalid JSON from memory extractor:",
+                e
+            )
+
+            print(
+                "Raw extractor response:",
+                text
+            )
+
+            return
+
+        except Exception as e:
+
+            print(
+                "Memory extraction failed:",
+                e
+            )
+
+            return

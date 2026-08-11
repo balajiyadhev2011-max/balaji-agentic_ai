@@ -20,6 +20,8 @@ from my_tools.api_test_generator import generate_api_test
 from my_tools.failure_analyzer import analyze_failure
 from my_tools.test_report_generator import generate_test_report
 from my_tools.jira_create_issue import jira_create_issue
+from my_tools.jira_qa_context import jira_qa_context
+from my_tools.jira_qa_analyzer import jira_qa_analyzer
 
 
 Available_Tools = {
@@ -45,6 +47,8 @@ Available_Tools = {
     "analyze_failure": analyze_failure,
     "generate_test_report": generate_test_report,
     "jira_create_issue": jira_create_issue,
+    "jira_qa_context": jira_qa_context,
+    "jira_qa_analyzer": jira_qa_analyzer,
 }
 
 TOOL_REGISTRY = {
@@ -192,8 +196,21 @@ TOOL_REGISTRY = {
             "summary": "string",
             "description": "string",
             "issue_type": "string"
-    }
-},
+        }
+    },
+    "jira_qa_context": {
+        "description": "Read a Jira issue and build complete QA context including description, comments, attachments and linked issues",
+        "parameters": {
+            "issue_key": "string"
+        }
+    },
+    "jira_qa_analyzer": {
+        "description": "Analyze Jira QA context as a senior QA engineer and identify scenarios, risks, coverage and missing requirements",
+        "parameters": {
+            "qa_context": "string"
+        }
+    },
+
 }
 
 Available_Tools_Names= list(Available_Tools.keys())

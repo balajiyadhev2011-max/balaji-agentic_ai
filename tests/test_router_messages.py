@@ -1,14 +1,25 @@
 from conversation.message_manager import MessageManager
-from models.llm_router import LLMRouter
+from models.router_provider import get_router
 
-router = LLMRouter()
-manager = MessageManager()
 
-manager.add_user("say Hello in one sentence.")
+def test_router_with_messages():
 
-response = router.generate(manager.get_messages())
+    router = get_router()
+    manager = MessageManager()
 
-manager.add_assistant(response)
+    manager.add_user(
+        "say Hello in one sentence."
+    )
 
-print(manager.get_messages())
+    response = router.generate(
+        manager.get_messages()
+    )
 
+    manager.add_assistant(response)
+
+    history = manager.get_messages()
+
+    assert len(history) == 2
+    assert history[0]["role"] == "user"
+    assert history[1]["role"] == "assistant"
+    assert response is not None

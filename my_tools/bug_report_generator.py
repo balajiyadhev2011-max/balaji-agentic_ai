@@ -1,11 +1,12 @@
-from models.llm_router import LLMRouter
+
 from dotenv import load_dotenv
 from my_tools.excel_generator import create_bug_excel
 import json
+from models.router_provider import get_router
 
 
 load_dotenv()
-router = LLMRouter()
+router = get_router()
 
 def bug_report_generator(description):
     prompt = f"""

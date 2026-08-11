@@ -5,12 +5,12 @@ sys.path.append(
     str(Path(__file__).parent.parent)
 )
 
-from models.llm_router import LLMRouter
+from models.router_provider import get_router
 from planning.planner import Planner
 from execution.executor import Executor
 
 
-router =LLMRouter()
+router =get_router()
 planner=Planner(router)
 executor =Executor()
 

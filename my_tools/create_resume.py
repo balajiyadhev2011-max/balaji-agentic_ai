@@ -1,11 +1,16 @@
-
 from dotenv import load_dotenv
+from models.router_provider import get_router
+
 
 
 load_dotenv()
 
 
-def create_resume(profile, router):
+def create_resume(profile, router = None):
+
+    if router is None:
+
+        router = get_router()
     
     
     print("PROFILE RECEIVED:")

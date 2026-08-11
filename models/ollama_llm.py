@@ -1,18 +1,17 @@
 import ollama
 
-class OllamaLLM:
-    def __init__(self):
-        self.model ="llama3.2"
 
-    def generate(self, prompt):
+class OllamaLLM:
+
+    def __init__(self):
+        self.model = "llama3.2"
+
+
+    def generate(self, messages):
 
         response = ollama.chat(
             model=self.model,
-            messages=[
-                {
-                "role":"user",
-                "content": prompt
-                }
-            ]
+            messages=messages
         )
+
         return response["message"]["content"]
