@@ -3,9 +3,7 @@ package com.balaji.framework.pages;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
-public class LoginPage {
-
-    private final WebDriver driver;
+public class LoginPage extends BasePage {
 
     private final By username =
             By.id("username");
@@ -17,28 +15,28 @@ public class LoginPage {
             By.cssSelector("button[type='submit']");
 
     public LoginPage(WebDriver driver) {
-        this.driver = driver;
+        super(driver);
     }
 
     public void open() {
-        driver.get("https://the-internet.herokuapp.com/login");
+        navigateTo("https://the-internet.herokuapp.com/login");
     }
 
     public void enterUsername(String value) {
-        driver.findElement(username).sendKeys(value);
+        type(username, value);
     }
 
     public void enterPassword(String value) {
-        driver.findElement(password).sendKeys(value);
+        type(password, value);
     }
 
     public void clickLogin() {
-        driver.findElement(loginButton).click();
+        click(loginButton);
     }
 
     public boolean isSecureAreaDisplayed() {
-
-        
-        return driver.getCurrentUrl().contains("/secure");
+        System.out.println("CURRENT URL: " + getCurrentUrl());
+        System.out.println("PAGE TITLE: " + driver.getTitle());
+        return getCurrentUrl().contains("/secure");
     }
-}
+    }

@@ -7,24 +7,13 @@ import com.balaji.framework.driver.DriverFactory;
 
 public class BaseTest {
 
-
     @BeforeMethod
-    public void setUp(){
-
-        System.out.println("Starting Browser...");
-
+    public void setUp() {
         DriverFactory.initDriver();
-
     }
-
 
     @AfterMethod
-    public void tearDown(){
-
-        System.out.println("Closing Browser...");
-
+    public void tearDown() {
         DriverFactory.quitDriver();
-
     }
-
 }
