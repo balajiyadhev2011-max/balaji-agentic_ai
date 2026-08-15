@@ -9,6 +9,7 @@ from memory.conversation_manager import ConversationManager
 from execution.context_manager import ContextManager
 from conversation.message_manager import MessageManager
 from models.router_provider import get_router
+import re
 
 
 class Agent:
@@ -58,12 +59,15 @@ User information:
 Use the tool results to answer accurately.
 
 Rules:
+
 - Never invent information.
 - Reply naturally.
 - If user asks in English, reply in English.
 - If user asks in Tamil, reply in Tamil mixed with English.
+- Use user information only when the user's question is related to that information.
+- For greetings such as "hello", "hi", or "hey", respond naturally with a short greeting.
+- Do not proactively mention the user's profile, experience, skills, or background unless the user asks about them.
 """
-
     def build_messages(
             self,
             user_input,
@@ -89,13 +93,17 @@ Rules:
 - Use only the verified tool information.
 - Never invent information.
 - Never mention tools, planner, executor or JSON.
-- If a tool returns a generated file, do NOT regenerate its contents.
-- Simply tell the user the file was created successfully and mention the file path.
+
 
 FILE OUTPUT RULE:
-- If tool_result contains "file_path":
-    Return ONLY:
-    "File created successfully: <file_path>"
+
+- If tool_result contains a file path, return that EXACT file path.
+- Never invent a file path.
+- Never create a path such as /Users/BK/Desktop/test_data.json.
+- Never change the file path.
+- Never generate a fake filename.
+
+If no file path is present in tool_result, do NOT claim that a file was created.
 
 - Do NOT summarize file contents.
 - Do NOT explain bug details.
@@ -146,15 +154,25 @@ Answer:
 
     # 5. No tool required
         if not plan:
-            response = self.router.generate(
-                user_input
-        )
+
+            messages = [
+                {
+                    "role": "system",
+                    "content": self.system_prompt
+                },
+                {
+                    "role": "user",
+                    "content": user_input
+                }
+            ]
+
+            response = self.router.generate(messages)
 
             self.conversation_manager.add_message(
                 self.conversation_id,
                 "assistant",
                 response
-        )
+            )
 
             return response.strip()
 
@@ -167,37 +185,40 @@ Answer:
         print(result)
 
     # 7. Keep successful tool results
-        successful_results = [
-            step
-            for step in result
-            if step["success"]
-        ]
-
+        # 7. Keep execution results
         tool_result = json.dumps(
-            successful_results,
+            result,
             indent=2
-    )
-
-    # 8. Build final answer
-        messages = self.build_messages(
-            user_input,
+        )
+       # 8. Check generated file
+        file_match = re.search(
+            r"outputs[\\/][^\s\"']+\.xlsx",
             tool_result
-    )
+        )
 
-        response = self.router.generate(messages)
+        if file_match:
+            response = f"File created successfully: {file_match.group(0)}"
+        else:
+            # Normal AI response
+            messages = self.build_messages(
+                user_input,
+                tool_result
+            )
 
-    # 9. Save assistant response
+            response = self.router.generate(messages)
+
+        # 9. Save assistant response
         self.conversation_manager.add_message(
             self.conversation_id,
             "assistant",
             response
-    )
+        )
 
-    # 10. Background memory extraction
+        # 10. Background memory extraction
         if background_tasks:
             background_tasks.add_task(
                 self.extractor.extract,
                 user_input
-        )
+            )
 
         return response.strip()

@@ -91,39 +91,24 @@ JIRA RULE:
 For Jira issue creation:
 
 - Use the "jira_create_issue" tool.
-- For project KAN, use issue_type "Story" by default.
-- Valid KAN issue types are:
+- For project KAN, valid issue types are:
   - Epic
   - Story
   - Subtask
+  - Bug
+  - Task
+
+- For normal feature/work requests, use issue_type "Story" by default.
+- If the user explicitly asks for a bug, use issue_type "Bug".
+- If the request is about an automation/application failure and the failure
+  analysis identifies an "Application defect", create a Jira Bug.
 - Always provide:
   - project_key
   - summary
   - description
   - issue_type
+
 - Use project_key "KAN" when the user asks to create an issue in the Agentic AI Jira project.
-- Do not use "Task" for project KAN.
-- Do not call any other tool unless required by the user's request.
-
-Example:
-
-User:
-Create a Jira story for login validation failure.
-
-Output:
-
-[
-{{
-"action": "jira_create_issue",
-"parameters": {{
-"project_key": "KAN",
-"summary": "Login validation failure",
-"description": "Login validation failure",
-"issue_type": "Story"
-}},
-"output": "jira_issue"
-}}
-]
 
 JIRA QA ANALYSIS RULE:
 
@@ -164,6 +149,37 @@ Output:
 }}
 ]
 
+DIRECT TEST CASE GENERATION RULE:
+
+If the user directly asks to generate test cases from the user's
+request or description:
+
+- Use "generate_test_cases".
+- Pass the original user request directly to the "profile" parameter.
+- Do NOT create or use a context variable.
+- Do NOT use "$login_page", "$description", "$requirement",
+  "$test_requirement", or any other invented variable.
+- The original user request is already available and must be passed directly.
+
+Example:
+
+User:
+Generate comprehensive test cases for a login page.
+
+Output:
+
+[
+{{
+"action": "generate_test_cases",
+"parameters": {{
+"profile": "Generate comprehensive test cases for a login page."
+}},
+"output": "test_cases"
+}}
+]
+
+
+
 QA TEST CASE AND TEST DATA RULE:
 
 If the user asks to analyze an existing Jira issue and generate QA test cases:
@@ -186,59 +202,121 @@ If the user also asks to generate test data for those generated test cases:
 - Pass "$test_cases" to "requirement".
 - Save the output as "test_data".
 
+QA SELENIUM AUTOMATION RULE:
+
+If the user asks to generate Selenium automation code, ALWAYS execute
+these tools in EXACT order:
+
+1. generate_test_cases
+2. generate_test_data
+3. generate_selenium_test
+
+Never skip generate_test_cases.
+
+Never skip generate_test_data.
+
+Never directly call generate_selenium_test from the user's raw request
+when Selenium automation is requested.
+
 STRICT EXECUTION ORDER:
 
-jira_qa_context
-→ jira_qa_analyzer
-→ generate_test_cases
+generate_test_cases
 → generate_test_data
+→ generate_selenium_test
 
-Never use "$output" unless an output variable named "output" was explicitly
-created by a previous step.
+For generate_test_cases:
+- Pass the original user request to the "profile" parameter.
+- Save output as "test_cases".
 
-Never use "$issue_key" as a context variable.
-The Jira issue key must be passed directly as a literal string.
+For generate_test_data:
+- Pass "$test_cases" to "requirement".
+- Save output as "test_data".
 
-Never skip "jira_qa_context" when Jira issue analysis is requested.
+For generate_selenium_test:
+- Pass "$test_cases" to "test_case".
+- Pass "$test_data" to "test_data".
+- Save output as "selenium_test".
+
+QA SELENIUM EXECUTION RULE:
+
+If the user asks to execute, run, test, or validate the generated
+Selenium automation:
+
+- First generate test cases.
+- Then generate test data.
+- Then generate Selenium automation.
+- Then execute Selenium tests using "execute_selenium_tests".
+
+STRICT EXECUTION ORDER:
+
+generate_test_cases
+→ generate_test_data
+→ generate_selenium_test
+→ execute_selenium_tests
+
+Important:
+- "execute_selenium_tests" does not require parameters.
+- Do not pass "$selenium_test" to execute_selenium_tests.
+- The generate_selenium_test tool already saves the generated Java file.
+- execute_selenium_tests must run after generate_selenium_test succeeds.
+
+AUTOMATION FAILURE TO JIRA BUG RULE:
+
+If the user provides a QA automation test failure and asks to analyze
+the failure and create a Jira bug when appropriate:
+
+1. Use "analyze_failure" first.
+2. Pass the original user request directly to "failure_details".
+3. Save the result as "failure_analysis".
+4. Then use "bug_report_generator".
+5. Pass "$failure_analysis" to "description".
+6. Save the result as "bug_report".
+7. Then use "jira_create_issue".
+8. Use project_key "KAN".
+9. Use issue_type "Bug".
+10. Use "Automation Application Defect" as the summary.
+11. Pass "$bug_report" as the Jira description.
+12. Save the result as "jira_bug".
+
+Execution order:
+
+analyze_failure
+→ bug_report_generator
+→ jira_create_issue
 
 Example:
 
 User:
-Analyze Jira KAN-7 and generate complete QA test cases and test data.
+Analyze this Selenium failure and create a Jira bug.
 
 Output:
 
 [
 {{
-"action": "jira_qa_context",
+"action": "analyze_failure",
 "parameters": {{
-"issue_key": "KAN-7"
+"failure_details": "Analyze this Selenium failure and create a Jira bug."
 }},
-"output": "qa_context"
+"output": "failure_analysis"
 }},
 {{
-"action": "jira_qa_analyzer",
+"action": "bug_report_generator",
 "parameters": {{
-"qa_context": "$qa_context"
+"description": "$failure_analysis"
 }},
-"output": "qa_analysis"
+"output": "bug_report"
 }},
 {{
-"action": "generate_test_cases",
+"action": "jira_create_issue",
 "parameters": {{
-"profile": "$qa_analysis"
+"project_key": "KAN",
+"summary": "Automation Application Defect",
+"description": "$bug_report",
+"issue_type": "Bug"
 }},
-"output": "test_cases"
-}},
-{{
-"action": "generate_test_data",
-"parameters": {{
-"requirement": "$test_cases"
-}},
-"output": "test_data"
+"output": "jira_bug"
 }}
 ]
-
 
 
 

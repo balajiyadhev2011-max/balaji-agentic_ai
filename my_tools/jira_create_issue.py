@@ -1,4 +1,5 @@
 from integrations.jira.jira_service import JiraService
+import json
 
 
 def jira_create_issue(
@@ -8,6 +9,13 @@ def jira_create_issue(
     issue_type="Story",
 ):
     jira = JiraService()
+
+    if isinstance(description, (dict, list)):
+        description = json.dumps(
+            description,
+            indent=2,
+            ensure_ascii=False
+        )
 
     return jira.create_issue(
         project_key=project_key,

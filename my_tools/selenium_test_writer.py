@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import re
 
@@ -19,43 +18,45 @@ def write_selenium_test(test_name, java_code):
 
     file_path = TEST_DIR / f"{class_name}.java"
 
-    # Remove markdown fences
-    java_code = re.sub(r"```(?:java)?", "", java_code)
-    java_code = java_code.strip()
+    # --------------------------------------------------
+    # 1. Remove markdown fences
+    # --------------------------------------------------
+    lines = []
 
-    # Remove accidental package/class wrappers if LLM returns them
-    if "public class " in java_code:
-        java_code = java_code[
-            java_code.find("@Test")
-            if "@Test" in java_code
-            else 0:
-        ]
-
-    # Extract imports if LLM generated any
-    imports = []
     for line in java_code.splitlines():
-        if line.strip().startswith("import "):
-            imports.append(line.strip())
+        if line.strip().startswith("```"):
+            continue
+        lines.append(line)
 
-    # Remove imports from method body
+    java_code = "\n".join(lines).strip()
+
+    # --------------------------------------------------
+    # 2. Remove package/import/class wrappers
+    #    if LLM accidentally returns them
+    # --------------------------------------------------
+    if "public class " in java_code:
+
+        if "@Test" in java_code:
+            java_code = java_code[java_code.index("@Test"):]
+
+    # --------------------------------------------------
+    # 3. Remove accidental imports from generated method
+    # --------------------------------------------------
     java_code = "\n".join(
         line
         for line in java_code.splitlines()
         if not line.strip().startswith("import ")
     ).strip()
 
-    # Default imports required by our Selenium TestNG framework
-    default_imports = [
-        "import org.testng.Assert;",
-        "import org.testng.annotations.Test;",
-        "import com.balaji.framework.driver.DriverFactory;"
-    ]
+    # --------------------------------------------------
+    # 4. Keep only one @Test method
+    # --------------------------------------------------
+    if "@Test" in java_code:
+        java_code = java_code[java_code.index("@Test"):]
 
-    all_imports = default_imports + imports
-
-    # Remove duplicate imports
-    all_imports = list(dict.fromkeys(all_imports))
-
+    # --------------------------------------------------
+    # 5. Required framework imports
+    # --------------------------------------------------
     content = f"""package com.balaji.framework.tests;
 
 import org.testng.Assert;

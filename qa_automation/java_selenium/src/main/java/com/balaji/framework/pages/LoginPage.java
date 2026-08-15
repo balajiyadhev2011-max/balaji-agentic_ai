@@ -14,6 +14,8 @@ public class LoginPage extends BasePage {
     private final By loginButton =
             By.cssSelector("button[type='submit']");
 
+    
+
     public LoginPage(WebDriver driver) {
         super(driver);
     }
@@ -37,6 +39,9 @@ public class LoginPage extends BasePage {
     public boolean isSecureAreaDisplayed() {
         System.out.println("CURRENT URL: " + getCurrentUrl());
         System.out.println("PAGE TITLE: " + driver.getTitle());
+
         return getCurrentUrl().contains("/secure");
     }
+
+    
     }

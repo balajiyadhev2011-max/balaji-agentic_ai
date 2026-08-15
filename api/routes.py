@@ -19,8 +19,8 @@ def run_agent(request: AgentRequest, background_tasks: BackgroundTasks):
     file_path = None
 
     match = re.search(
-        r"outputs\\.*?\.xlsx",
-        result
+    r"outputs[\\/].*?\.xlsx",
+    result
     )
 
     if match:

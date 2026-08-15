@@ -56,6 +56,8 @@ class JiraClient:
             headers=self.headers,
             json=payload,
         )
+        print("JIRA STATUS:", response.status_code)
+        print("JIRA RESPONSE:", response.text)
 
         response.raise_for_status()
 

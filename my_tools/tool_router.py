@@ -23,6 +23,11 @@ from my_tools.jira_create_issue import jira_create_issue
 from my_tools.jira_qa_context import jira_qa_context
 from my_tools.jira_qa_analyzer import jira_qa_analyzer
 
+from my_tools.test_executor import (
+    execute_selenium_tests,
+    execute_playwright_tests
+)
+
 
 Available_Tools = {
     "add": add,
@@ -49,6 +54,9 @@ Available_Tools = {
     "jira_create_issue": jira_create_issue,
     "jira_qa_context": jira_qa_context,
     "jira_qa_analyzer": jira_qa_analyzer,
+    "execute_selenium_tests": execute_selenium_tests,
+    "execute_playwright_tests": execute_playwright_tests,
+    
 }
 
 TOOL_REGISTRY = {
@@ -156,11 +164,19 @@ TOOL_REGISTRY = {
 },
 
     "generate_selenium_test": {
-        "description": "Generate Java Selenium TestNG automation code using Page Object Model",
-        "parameters": {
-            "test_case": "string"
-        }
-    },
+    "description": "Generate Java Selenium TestNG automation code using Page Object Model",
+    "parameters": {
+        "test_case": "string",
+        "test_data": "string"
+    }
+},
+    "selenium_test_generator": {
+    "description": "Generate Selenium automation test code",
+    "parameters": {
+        "test_case": "string",
+        "test_data": "string"
+    }
+},
 
     "generate_playwright_test": {
         "description": "Generate Playwright automation test code using Page Object Model",
@@ -210,6 +226,16 @@ TOOL_REGISTRY = {
             "qa_context": "string"
         }
     },
+    "execute_selenium_tests": {
+    "description": "Execute Java Selenium TestNG automation tests and return structured execution results",
+    "parameters": {}
+},
+
+    "execute_playwright_tests": {
+    "description": "Execute Playwright automation tests and return structured execution results",
+    "parameters": {}
+},
+
 
 }
 

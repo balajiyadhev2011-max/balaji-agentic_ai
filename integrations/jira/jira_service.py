@@ -92,6 +92,13 @@ class JiraService:
 
         return context
 
+    def get_issue_types(self, project_key):
+        response = self.client.get(
+            f"/rest/api/3/issue/createmeta/{project_key}/issuetypes"
+        )
+
+        return response.get("issueTypes", [])
+
     def create_issue(
         self,
         project_key,
@@ -99,6 +106,19 @@ class JiraService:
         description,
         issue_type="Story",
     ):
+
+        issue_type_ids = {
+            "Epic": "10006",
+            "Subtask": "10007",
+            "Story": "10008",
+            "Bug": "10041",
+            "Task": "10042",
+    }
+
+        if issue_type not in issue_type_ids:
+            raise ValueError(
+                f"Unsupported issue type: {issue_type}"
+            )
 
         payload = {
             "fields": {
@@ -122,7 +142,7 @@ class JiraService:
                     ]
                 },
                 "issuetype": {
-                    "name": issue_type
+                    "id": issue_type_ids[issue_type]
                 }
             }
         }
@@ -130,7 +150,7 @@ class JiraService:
         return self.client.post(
             "/rest/api/3/issue",
             payload
-        )
+    )
 
     def update_issue(
         self,

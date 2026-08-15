@@ -32,3 +32,11 @@ outputs/
 
 # Local database files
 database/
+
+# Java / Maven build artifacts
+target/
+*.class
+
+
+# Generated output
+output/

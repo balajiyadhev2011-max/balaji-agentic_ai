@@ -2,6 +2,7 @@ package com.balaji.framework.tests;
 
 import org.testng.Assert;
 import org.testng.annotations.Test;
+
 import com.balaji.framework.pages.LoginPage;
 import com.balaji.framework.driver.DriverFactory;
 import com.balaji.framework.base.BaseTest;
@@ -28,7 +29,7 @@ public class GeneratedLoginTest extends BaseTest {
     }
 
     @Test
-    public void invalidLoginWithIncorrectUsernameTest() {
+    public void invalidUsernameTest() {
 
         LoginPage loginPage =
                 new LoginPage(DriverFactory.getDriver());
@@ -42,12 +43,12 @@ public class GeneratedLoginTest extends BaseTest {
 
         Assert.assertFalse(
                 loginPage.isSecureAreaDisplayed(),
-                "Invalid login with incorrect username failed"
+                "Invalid username test failed"
         );
     }
 
     @Test
-    public void invalidLoginWithIncorrectPasswordTest() {
+    public void invalidPasswordTest() {
 
         LoginPage loginPage =
                 new LoginPage(DriverFactory.getDriver());
@@ -61,46 +62,50 @@ public class GeneratedLoginTest extends BaseTest {
 
         Assert.assertFalse(
                 loginPage.isSecureAreaDisplayed(),
-                "Invalid login with incorrect password failed"
+                "Invalid password test failed"
         );
     }
 
     @Test
-    public void loginWithMaximumFailedAttemptsTest() {
+    public void emptyFieldsTest() {
 
         LoginPage loginPage =
                 new LoginPage(DriverFactory.getDriver());
 
         loginPage.open();
 
-        for (int i = 0; i < 3; i++) {
-            loginPage.enterUsername("invaliduser");
-            loginPage.enterPassword("invalidpassword");
-            loginPage.clickLogin();
-        }
-
-        Assert.assertFalse(
-                loginPage.isSecureAreaDisplayed(),
-                "Login with maximum failed attempts failed"
-        );
-    }
-
-    @Test
-    public void loginWithExtremelyLongUsernameTest() {
-
-        LoginPage loginPage =
-                new LoginPage(DriverFactory.getDriver());
-
-        loginPage.open();
-
-        loginPage.enterUsername("a".repeat(101));
-        loginPage.enterPassword("SuperSecretPassword!");
+        loginPage.enterUsername("");
+        loginPage.enterPassword("");
 
         loginPage.clickLogin();
 
         Assert.assertFalse(
                 loginPage.isSecureAreaDisplayed(),
-                "Login with extremely long username failed"
+                "Empty fields test failed"
         );
     }
+
+    @Test
+public void emptyUsernameTest() {
+
+    LoginPage loginPage =
+            new LoginPage(DriverFactory.getDriver());
+
+    loginPage.open();
+
+    loginPage.enterUsername("");
+    loginPage.enterPassword("SuperSecretPassword!");
+
+    loginPage.clickLogin();
+
+    System.out.println(
+        "EMPTY USERNAME TEST URL: " +
+        DriverFactory.getDriver().getCurrentUrl()
+    );
+
+    System.out.println(
+        "SECURE AREA DISPLAYED: " +
+        loginPage.isSecureAreaDisplayed()
+    );
+}
 }

@@ -1,21 +1,35 @@
+from my_tools.selenium_test_generator import generate_selenium_test
 from my_tools.selenium_test_writer import write_selenium_test
 
 
-code = '''@Test
-public void invalidLoginTest() {
-    LoginPage loginPage = new LoginPage(DriverFactory.getDriver());
-    loginPage.open();
-    loginPage.enterUsername("@#$%^&*()");
-    loginPage.enterPassword("ValidPassword123!");
-    loginPage.clickLogin();
-    Assert.assertFalse(
-        loginPage.isSecureAreaDisplayed(),
-        "Invalid login was successful"
-    );
-}'''
+test_case = """
+Verify that a user cannot login with an invalid username
+and valid password.
+"""
+
+test_data = {
+    "username": "@#$%^&*()",
+    "password": "ValidPassword123!"
+}
 
 
-result = write_selenium_test("Invalid Login", code)
+print("Generating Selenium test using AI...")
 
-print("GENERATED FILE:")
+java_code = generate_selenium_test(
+    test_case,
+    test_data
+)
+
+print("\nGENERATED JAVA TEST:")
+print(java_code)
+
+
+print("\nWriting Java test file...")
+
+result = write_selenium_test(
+    "Invalid Login",
+    java_code
+)
+
+print("\nGENERATED FILE:")
 print(result)
