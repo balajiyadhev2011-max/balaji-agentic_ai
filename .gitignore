@@ -40,3 +40,8 @@ target/
 
 # Generated output
 output/
+
+# Playwright
+qa_automation/playwright/node_modules/
+qa_automation/playwright/playwright-report/
+qa_automation/playwright/test-results/

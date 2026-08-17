@@ -1,0 +1,22 @@
+[
+  {
+    "username": "@#$%^&*()",
+    "password": "ValidPassword123!",
+    "expectedSecureArea": false
+  },
+  {
+    "username": "invaliduser",
+    "password": "InvalidPassword123!",
+    "expectedSecureArea": false
+  },
+  {
+    "username": "",
+    "password": "ValidPassword123!",
+    "expectedSecureArea": false
+  },
+  {
+    "username": "tomsmith",
+    "password": "SuperSecretPassword!",
+    "expectedSecureArea": true
+  }
+]
